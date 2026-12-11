@@ -52,7 +52,11 @@ const RegisterPage = () => {
       toast.success('Account created successfully!');
       navigate(user.role === 'recruiter' ? '/recruiter' : '/dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Registration failed.');
+      if (!err.response) {
+        toast.error('Unable to reach the server. Please wait a moment and try again.');
+      } else {
+        toast.error(err.response?.data?.message || 'Registration failed.');
+      }
     } finally {
       setSubmitting(false);
     }

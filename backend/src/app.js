@@ -21,25 +21,30 @@ app.set('trust proxy', 1);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const defaultOrigins = ['http://localhost:5173', 'https://smarthire-jet.vercel.app'];
+const configuredOrigins = (process.env.CLIENT_URL || '')
   .split(',')
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...configuredOrigins]));
 
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       const cleanOrigin = origin.replace(/\/+$/, '');
+      const isSmartHireVercel = /^https:\/\/smarthire[a-z0-9-]*\.vercel\.app$/i.test(cleanOrigin);
       if (
         allowedOrigins.includes('*') ||
         allowedOrigins.includes(cleanOrigin) ||
+        isSmartHireVercel ||
         process.env.NODE_ENV !== 'production'
       ) {
         return callback(null, true);
       }
       return callback(new Error(`CORS policy blocked origin: ${origin}`), false);
     },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,
   })
 );

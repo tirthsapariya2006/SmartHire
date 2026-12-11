@@ -29,7 +29,11 @@ const LoginPage = () => {
       else if (user.role === 'recruiter') navigate('/recruiter');
       else navigate('/dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Invalid credentials.');
+      if (!err.response) {
+        toast.error('Unable to reach the server. Please wait a moment and try again.');
+      } else {
+        toast.error(err.response?.data?.message || 'Invalid credentials.');
+      }
     } finally {
       setSubmitting(false);
     }
