@@ -120,15 +120,27 @@ npm run build
 
 ## Deployment Guide
 
-### 1. Python AI Service (Render Web Service)
+### Option A: One-Click Render Blueprint (`render.yaml`) for Backend + AI Service
+1. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` so Render servers can connect.
+2. In **Render**, choose **New → Blueprint**, select this GitHub repo (`SmartHire`), and Render reads [`render.yaml`](./render.yaml) to deploy both `smarthire-ai` and `smarthire-backend` automatically.
+3. Provide the prompted secret environment variables:
+   - `MONGODB_URI`: Your MongoDB Atlas connection string (ending in `/smarthire?retryWrites=true&w=majority`).
+   - `CLIENT_URL`: Your deployed Vercel frontend URL (e.g., `https://smart-hire.vercel.app`).
+
+### Option B: Manual Service Setup
+
+#### 1. Python AI Service (Render Web Service)
 - **Root Directory:** `ai-service`
+- **Environment:** Python (`PYTHON_VERSION=3.12.8`)
 - **Build Command:** `pip install -r requirements.txt && python -m spacy download en_core_web_sm`
 - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path:** `/health`
 
-### 2. Node.js Backend (Render Web Service)
+#### 2. Node.js Backend (Render Web Service)
 - **Root Directory:** `backend`
 - **Build Command:** `npm install`
 - **Start Command:** `npm start`
+- **Health Check Path:** `/api/health`
 - **Env Vars:** `MONGODB_URI`, `JWT_SECRET`, `AI_SERVICE_URL` (your deployed AI service URL), `CLIENT_URL` (your Vercel URL), `NODE_ENV=production`
 
 ### 3. React Frontend (Vercel)

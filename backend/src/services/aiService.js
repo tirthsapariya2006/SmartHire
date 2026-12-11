@@ -2,7 +2,13 @@ const fs = require('fs');
 const axios = require('axios');
 const FormData = require('form-data');
 
-const getBaseUrl = () => process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
+const getBaseUrl = () => {
+  const raw = (process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(raw)) {
+    return `http://${raw}`;
+  }
+  return raw;
+};
 
 const formatJobForAI = (job) => ({
   jobId: String(job._id),
@@ -28,7 +34,7 @@ const analyzeResumePdf = async (filePath, originalName, jobs = []) => {
 
   const response = await axios.post(`${getBaseUrl()}/api/ai/analyze-resume-pdf`, formData, {
     headers: formData.getHeaders(),
-    timeout: 45000,
+    timeout: 60000,
     maxContentLength: Infinity,
     maxBodyLength: Infinity,
   });
@@ -42,7 +48,7 @@ const analyzeResumeText = async (resumeText, jobs = []) => {
       resumeText,
       jobs: jobs.map(formatJobForAI),
     },
-    { timeout: 30000 }
+    { timeout: 60000 }
   );
   return response.data;
 };
@@ -56,7 +62,7 @@ const matchJobsForResume = async ({ resumeText, extractedSkills, estimatedYearsE
       estimatedYearsExperience,
       jobs: jobs.map(formatJobForAI),
     },
-    { timeout: 30000 }
+    { timeout: 60000 }
   );
   return response.data;
 };
@@ -70,13 +76,13 @@ const matchCandidateToJob = async ({ resumeText, extractedSkills, estimatedYears
       estimatedYearsExperience,
       job: formatJobForAI(job),
     },
-    { timeout: 20000 }
+    { timeout: 45000 }
   );
   return response.data;
 };
 
 const checkAiHealth = async () => {
-  const response = await axios.get(`${getBaseUrl()}/health`, { timeout: 5000 });
+  const response = await axios.get(`${getBaseUrl()}/health`, { timeout: 10000 });
   return response.data;
 };
 

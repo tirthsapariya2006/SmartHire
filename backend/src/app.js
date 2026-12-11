@@ -16,20 +16,29 @@ const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
+// Trust Render / reverse-proxy headers for accurate rate limiting & client IP detection
+app.set('trust proxy', 1);
+
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      if (!origin) return callback(null, true);
+      const cleanOrigin = origin.replace(/\/+$/, '');
+      if (
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(cleanOrigin) ||
+        process.env.NODE_ENV !== 'production'
+      ) {
         return callback(null, true);
       }
-      return callback(null, true); // Allow configured CORS cleanly in dev/preview
+      return callback(new Error(`CORS policy blocked origin: ${origin}`), false);
     },
     credentials: true,
   })
@@ -48,6 +57,15 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
 });
 app.use('/api', apiLimiter);
+
+app.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    service: 'smarthire-backend',
+    status: 'running',
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', async (_req, res) => {
   let aiStatus = 'unreachable';
