@@ -144,9 +144,8 @@ npm run build
 - **Env Vars:** `MONGODB_URI`, `JWT_SECRET`, `AI_SERVICE_URL` (your deployed AI service URL), `CLIENT_URL` (your Vercel URL), `NODE_ENV=production`
 
 ### 3. React Frontend (Vercel)
-- **Root Directory:** `frontend`
+- **Root Directory:** `frontend` (or leave as `.` — both root [`vercel.json`](./vercel.json) and [`frontend/vercel.json`](./frontend/vercel.json) are configured)
 - **Framework Preset:** Vite
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
+- **Build Command:** `npm run build` (when Root Directory is `frontend`)
+- **Output Directory:** `dist` (or `frontend/dist` from root)
 - **Env Var:** `VITE_API_URL=https://<your-render-backend>.onrender.com/api`
-- `frontend/vercel.json` is included for SPA client-side routing.
