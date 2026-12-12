@@ -12,6 +12,8 @@ const resumeSchema = new mongoose.Schema(
     originalName: { type: String, required: true },
     filePath: { type: String, required: true },
     fileSize: { type: Number, required: true },
+    mimeType: { type: String, default: 'application/pdf' },
+    fileData: { type: Buffer, select: false },
     extractedText: { type: String, default: '' },
     skills: [{ type: String }],
     categorizedSkills: { type: mongoose.Schema.Types.Mixed, default: {} },
@@ -58,6 +60,7 @@ const resumeSchema = new mongoose.Schema(
     methodologyNote: { type: String, default: '' },
     parserEngine: { type: String, default: '' },
     isPrimary: { type: Boolean, default: true },
+    schemaVersion: { type: Number, default: 2 },
   },
   { timestamps: true }
 );

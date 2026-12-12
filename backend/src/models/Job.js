@@ -65,9 +65,24 @@ const jobSchema = new mongoose.Schema(
     featured: { type: Boolean, default: false },
     applicantsCount: { type: Number, default: 0 },
     viewsCount: { type: Number, default: 0 },
+    slug: { type: String, trim: true, index: true },
+    schemaVersion: { type: Number, default: 2 },
   },
   { timestamps: true }
 );
+
+jobSchema.pre('validate', function generateSlug(next) {
+  if (!this.slug && this.title) {
+    const base = this.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60);
+    const suffix = String(this._id).slice(-6);
+    this.slug = `${base}-${suffix}`;
+  }
+  next();
+});
 
 jobSchema.index({
   title: 'text',
@@ -77,5 +92,7 @@ jobSchema.index({
   skills: 'text',
 });
 jobSchema.index({ status: 1, createdAt: -1 });
+jobSchema.index({ status: 1, category: 1, jobType: 1, createdAt: -1 });
+jobSchema.index({ status: 1, featured: -1, createdAt: -1 });
 
 module.exports = mongoose.model('Job', jobSchema);

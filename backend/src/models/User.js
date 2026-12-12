@@ -55,6 +55,14 @@ const userSchema = new mongoose.Schema(
       ref: 'Company',
       default: null,
     },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+    schemaVersion: {
+      type: Number,
+      default: 2,
+    },
   },
   { timestamps: true }
 );

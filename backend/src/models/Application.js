@@ -43,9 +43,29 @@ const applicationSchema = new mongoose.Schema(
       explanation: { type: String, default: '' },
     },
     recruiterNotes: { type: String, trim: true, default: '' },
+    statusUpdatedAt: { type: Date, default: Date.now },
+    statusHistory: [
+      {
+        status: { type: String, required: true },
+        changedAt: { type: Date, default: Date.now },
+        note: { type: String, default: '' },
+      },
+    ],
+    schemaVersion: { type: Number, default: 2 },
   },
   { timestamps: true }
 );
+
+applicationSchema.pre('save', function trackStatusHistory(next) {
+  if (this.isNew && (!this.statusHistory || this.statusHistory.length === 0)) {
+    this.statusHistory = [{ status: this.status, changedAt: new Date() }];
+    this.statusUpdatedAt = new Date();
+  } else if (this.isModified('status')) {
+    this.statusUpdatedAt = new Date();
+    this.statusHistory.push({ status: this.status, changedAt: new Date() });
+  }
+  next();
+});
 
 applicationSchema.index({ job: 1, applicant: 1 }, { unique: true });
 applicationSchema.index({ recruiter: 1, status: 1, aiMatchScore: -1 });

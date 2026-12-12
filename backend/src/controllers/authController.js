@@ -102,6 +102,8 @@ const login = asyncHandler(async (req, res) => {
     return res.status(403).json({ success: false, message: 'Account is suspended. Please contact an administrator.' });
   }
 
+  await User.findByIdAndUpdate(user._id, { lastLoginAt: new Date() }).exec();
+
   await logActivity({
     actor: user._id,
     actorRole: user.role,

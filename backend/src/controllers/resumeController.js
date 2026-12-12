@@ -42,12 +42,16 @@ const uploadAndAnalyzeResume = asyncHandler(async (req, res) => {
 
   await Resume.updateMany({ user: req.user._id, isPrimary: true }, { isPrimary: false });
 
+  const fileData = fs.existsSync(filePath) ? fs.readFileSync(filePath) : undefined;
+
   const resume = await Resume.create({
     user: req.user._id,
     fileName: req.file.filename,
     originalName: req.file.originalname,
     filePath: req.file.path,
     fileSize: req.file.size,
+    mimeType: req.file.mimetype || 'application/pdf',
+    fileData,
     extractedText: analysis.extractedText,
     skills: analysis.skills || [],
     categorizedSkills: analysis.categorizedSkills || {},
@@ -98,10 +102,13 @@ const uploadAndAnalyzeResume = asyncHandler(async (req, res) => {
     details: `Analyzed ${req.file.originalname} (${analysis.skills?.length || 0} skills found)`,
   });
 
+  const resumeObj = resume.toObject();
+  delete resumeObj.fileData;
+
   res.status(201).json({
     success: true,
     message: 'Resume uploaded and analyzed successfully.',
-    resume,
+    resume: resumeObj,
   });
 });
 
@@ -189,7 +196,7 @@ const deleteResume = asyncHandler(async (req, res) => {
 
 // GET /api/resumes/:id/download
 const downloadResume = asyncHandler(async (req, res) => {
-  const resume = await Resume.findById(req.params.id);
+  const resume = await Resume.findById(req.params.id).select('+fileData');
   if (!resume) {
     return res.status(404).json({ success: false, message: 'Resume not found.' });
   }
@@ -210,14 +217,19 @@ const downloadResume = asyncHandler(async (req, res) => {
     return res.status(403).json({ success: false, message: 'Not authorized to access this resume file.' });
   }
 
+  res.setHeader('Content-Type', resume.mimeType || 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${resume.originalName}"`);
+
   const resolvedPath = path.resolve(resume.filePath);
-  if (!fs.existsSync(resolvedPath)) {
-    return res.status(404).json({ success: false, message: 'Resume PDF file is missing on server.' });
+  if (fs.existsSync(resolvedPath)) {
+    return fs.createReadStream(resolvedPath).pipe(res);
   }
 
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${resume.originalName}"`);
-  fs.createReadStream(resolvedPath).pipe(res);
+  if (resume.fileData && resume.fileData.length > 0) {
+    return res.send(resume.fileData);
+  }
+
+  return res.status(404).json({ success: false, message: 'Resume PDF file is missing on server.' });
 });
 
 module.exports = {
